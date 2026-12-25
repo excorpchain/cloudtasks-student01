@@ -13,8 +13,6 @@ python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 
 Проверка в другом терминале: `curl http://127.0.0.1:8000/health`, ожидается `{"status":"ok"}`. В Codespaces порт 8000 открывается через панель Ports, документация API находится по адресу `/docs`. Адрес Codespaces временный и не заменяет постоянное развёртывание.
 
-Файл `compose.lab.yml` запускает PostgreSQL для разработки. Перед запуском задайте переменную `LAB_DB_PASSWORD`. Пароль в репозитории не хранится.
-
 ## Структура проекта
 
 CloudTasks — одно серверное приложение, разделённое на модули.
@@ -26,6 +24,11 @@ CloudTasks — одно серверное приложение, разделё�
 | `app/api/http_lab.py` | Группа `/lab` для изучения HTTP-запросов |
 | `app/api/tasks.py` | API задач `/tasks` и хранилище в памяти |
 | `app/schemas/task.py` | Модели `TaskInput` и `TaskOut`: поля задачи и правила проверки |
+| `compose.lab.yml` | Служба PostgreSQL 16 для разработки |
+| `db/01-schema.sql` | Таблицы `users` и `tasks`, ключи и ограничения |
+| `db/02-demo.sql` | Вымышленный пользователь и две задачи |
+| `db/03-checks.sql`, `db/04-own-check.sql` | Проверки отказов при неверных данных |
+| `docs/data-model.md` | Модель данных: поля, связь, принятые решения |
 | `docs/api-tasks.md` | Контракт API задач: операции, поля, коды ответов |
 | `docs/api-review.md` | Разбор контракта API с примером ошибки |
 | `docs/module02-plan.md` | План работ, роли и условия готовности |
@@ -60,8 +63,29 @@ curl -i 'http://127.0.0.1:8000/tasks?status=new'
 
 Задачи хранятся только в памяти процесса. После перезапуска сервера или сохранения Python-файла при `--reload` список пуст. Не запускайте несколько работников Uvicorn: у каждого было бы своё хранилище.
 
+## База данных
+
+Служба PostgreSQL описана в `compose.lab.yml`, данные хранятся в томе `lab_db`. Модель описана в [docs/data-model.md](docs/data-model.md).
+
+Пароль в репозитории не хранится. Перед запуском его задают в терминале скрытым вводом, для существующего тома нужен прежний пароль:
+
+```bash
+read -r -s -p 'Пароль БД: ' LAB_DB_PASSWORD; echo; export LAB_DB_PASSWORD
+docker compose -f compose.lab.yml up -d db
+docker compose -f compose.lab.yml exec -T db pg_isready -U cloudtasks -d cloudtasks
+```
+
+Схема и данные загружаются в пустую базу один раз:
+
+```bash
+docker compose -f compose.lab.yml exec -T db psql -U cloudtasks -d cloudtasks -v ON_ERROR_STOP=1 < db/01-schema.sql
+docker compose -f compose.lab.yml exec -T db psql -U cloudtasks -d cloudtasks -v ON_ERROR_STOP=1 < db/02-demo.sql
+```
+
+Проверки `db/03-checks.sql` можно запускать повторно, изменения отменяются. Команда `down -v` удаляет том вместе с данными.
+
 ## Состояние проекта
 
-Работают группа `/lab` и API задач `/tasks`, контракт API описан в каталоге `docs`.
+Работают группа `/lab` и API задач `/tasks`, контракт API описан в каталоге `docs`. Структура PostgreSQL создана и проверена.
 
-Задачи пока хранятся в памяти процесса. Следующий этап — PostgreSQL и постоянное хранение.
+API пока хранит задачи в памяти процесса. Следующий этап — подключение API к базе.

@@ -4,6 +4,7 @@ __pycache__/
 .env
 *.dump
 *.sql
+!db/*.sql
 venv/
 .pytest_cache/
 *.log
