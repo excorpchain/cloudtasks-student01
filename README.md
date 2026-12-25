@@ -1,10 +1,10 @@
 # CloudTasks
 
-Облачный сервис для управления задачами. Серверная часть написана на Python и FastAPI.
+Облачный сервис для управления задачами. Серверная часть написана на Python и FastAPI, задачи хранятся в PostgreSQL.
 
 ## Запуск
 
-Команды выполняются из корня проекта:
+Команды выполняются из корня проекта. Приложению нужна работающая база, её подготовка описана в разделе [База данных](#база-данных). Без переменной `LAB_DB_PASSWORD` приложение не запустится.
 
 ```bash
 python -m pip install -r requirements-lock.txt
@@ -22,8 +22,14 @@ CloudTasks — одно серверное приложение, разделё�
 | `app/main.py` | Создаёт объект приложения `app` и подключает маршруты через `include_router` |
 | `app/api/routes.py` | Содержит `router` и обработчики `/`, `/health`, `/about`, `/info` |
 | `app/api/http_lab.py` | Группа `/lab` для изучения HTTP-запросов |
-| `app/api/tasks.py` | API задач `/tasks` и хранилище в памяти |
-| `app/schemas/task.py` | Модели `TaskInput` и `TaskOut`: поля задачи и правила проверки |
+| `app/api/tasks.py` | Маршруты API задач `/tasks` |
+| `app/schemas/task.py` | Модели `TaskInput` и `TaskOut`: поля запроса и ответа, правила проверки |
+| `app/services/tasks.py` | Операции с задачами: запросы к базе, транзакции, ошибки 404, 409 и 503 |
+| `app/db/session.py` | Подключение к PostgreSQL и сессия на каждый запрос |
+| `app/models/` | ORM-модели `User` и `Task` для таблиц `users` и `tasks` |
+| `migrations/`, `alembic.ini` | Миграции Alembic, начальная версия `001_stage14` |
+| `scripts/` | Проверка соединения, сверка схемы, подготовка демонстрационного профиля |
+| `requirements-db.txt` | Пакеты для работы с базой, подключён в `requirements-lock.txt` |
 | `compose.lab.yml` | Служба PostgreSQL 16 для разработки |
 | `db/01-schema.sql` | Таблицы `users` и `tasks`, ключи и ограничения |
 | `db/02-demo.sql` | Вымышленный пользователь и две задачи |
@@ -52,16 +58,16 @@ curl -i -X POST http://127.0.0.1:8000/lab/message -H 'Content-Type: application/
 
 ## API задач
 
-Группа `/tasks` в файле `app/api/tasks.py` создаёт, читает, заменяет, фильтрует и удаляет задачи. Полный контракт описан в [docs/api-tasks.md](docs/api-tasks.md).
+Группа `/tasks` создаёт, читает, заменяет, фильтрует и удаляет задачи. Полный контракт описан в [docs/api-tasks.md](docs/api-tasks.md).
 
 ```bash
-curl -i -X POST http://127.0.0.1:8000/tasks -H 'Content-Type: application/json' --data '{"title":"Study API","priority":"high"}'
+curl -i -X POST http://127.0.0.1:8000/tasks -H 'Content-Type: application/json' --data '{"title":"Study API","priority":"high","due_date":"2026-12-01"}'
 curl -i 'http://127.0.0.1:8000/tasks?status=new'
 ```
 
-Номер задачи назначает сервер, для чтения, замены и удаления его нужно взять из ответа POST: `/tasks/{task_id}`.
+Номер задачи назначает база, для чтения, замены и удаления его нужно взять из ответа POST: `/tasks/{task_id}`.
 
-Задачи хранятся только в памяти процесса. После перезапуска сервера или сохранения Python-файла при `--reload` список пуст. Не запускайте несколько работников Uvicorn: у каждого было бы своё хранилище.
+Задачи хранятся в PostgreSQL и сохраняются после перезапуска приложения и службы базы. Пути, коды успешных ответов и правила проверки прежних полей не изменились, в ответ добавлены `due_date`, `owner_id`, `created_at` и `updated_at`.
 
 ## База данных
 
@@ -75,17 +81,37 @@ docker compose -f compose.lab.yml up -d db
 docker compose -f compose.lab.yml exec -T db pg_isready -U cloudtasks -d cloudtasks
 ```
 
-Схема и данные загружаются в пустую базу один раз:
+Параметры подключения приложения:
+
+| Переменная | Значение по умолчанию |
+|---|---|
+| `DB_HOST` | `127.0.0.1` |
+| `DB_PORT` | `5432` |
+| `DB_USER` | `cloudtasks` |
+| `DB_NAME` | `cloudtasks` |
+| `LAB_DB_PASSWORD` | Нет, задаётся в терминале |
+
+Версией схемы управляет Alembic. В пустой базе таблицы создаёт миграция, затем добавляется демонстрационный профиль владельца:
 
 ```bash
-docker compose -f compose.lab.yml exec -T db psql -U cloudtasks -d cloudtasks -v ON_ERROR_STOP=1 < db/01-schema.sql
-docker compose -f compose.lab.yml exec -T db psql -U cloudtasks -d cloudtasks -v ON_ERROR_STOP=1 < db/02-demo.sql
+python -m alembic upgrade head
+python -m scripts.prepare_demo
 ```
+
+Если таблицы уже созданы файлом `db/01-schema.sql`, миграция не выполняется повторно. Сначала структура сверяется с эталоном, и только после `PASS` база отмечается начальной версией:
+
+```bash
+python -m scripts.verify_stage14
+python -m alembic stamp 001_stage14
+python -m scripts.prepare_demo
+```
+
+Проверка состояния: `python -m alembic current` показывает `001_stage14 (head)`, `python -m alembic check` не находит расхождений моделей с базой, `python -m scripts.db_check` выводит задачи.
 
 Проверки `db/03-checks.sql` можно запускать повторно, изменения отменяются. Команда `down -v` удаляет том вместе с данными.
 
 ## Состояние проекта
 
-Работают группа `/lab` и API задач `/tasks`, контракт API описан в каталоге `docs`. Структура PostgreSQL создана и проверена.
+Версия 0.3.0: API задач `/tasks` работает с PostgreSQL через SQLAlchemy, схема находится под управлением Alembic. Контракт API и модель данных описаны в каталоге `docs`.
 
-API пока хранит задачи в памяти процесса. Следующий этап — подключение API к базе.
+Аутентификации пока нет: все новые задачи получают одного демонстрационного владельца. Следующий этап — вход пользователей и проверка прав доступа.
