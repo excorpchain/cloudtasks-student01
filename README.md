@@ -29,3 +29,20 @@ python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
 Проверка маршрутов: `curl -i http://127.0.0.1:8000/health` и страница `/docs`, где должны быть все четыре пути.
+
+## Учебные маршруты HTTP
+
+Файл `app/api/http_lab.py` содержит группу `/lab` для изучения HTTP-запросов. Обработчики возвращают сведения о полученном запросе, но ничего не сохраняют и не удаляют.
+
+Группа подключена в `app/main.py` вторым вызовом `include_router`, отдельного запуска не требует. Сервер запускается прежней командой:
+
+```bash
+python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+```
+
+Примеры запросов:
+
+```bash
+curl -i 'http://127.0.0.1:8000/lab/message?text=student01'
+curl -i -X POST http://127.0.0.1:8000/lab/message -H 'Content-Type: application/json' --data '{"text":"hello"}'
+```
