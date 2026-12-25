@@ -19,6 +19,10 @@ CloudTasks — одно серверное приложение, разделё�
 |---|---|
 | `app/main.py` | Создаёт объект приложения `app` и подключает маршруты через `include_router` |
 | `app/api/routes.py` | Содержит `router` и обработчики `/`, `/health`, `/about`, `/info` |
+| `app/api/http_lab.py` | Учебная группа `/lab` для изучения HTTP-запросов |
+| `app/api/tasks.py` | API задач `/tasks` и хранилище в памяти |
+| `app/schemas/task.py` | Модели `TaskInput` и `TaskOut`: поля задачи и правила проверки |
+| `docs/api-tasks.md` | Контракт API задач: операции, поля, коды ответов |
 | `docs/architecture.md` | Архитектурная записка: компоненты, обязанности, план развития |
 | `docs/architecture.png` | Схема компонентов с отметками «реализовано» и «планируется» |
 
@@ -28,7 +32,7 @@ CloudTasks — одно серверное приложение, разделё�
 python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
-Проверка маршрутов: `curl -i http://127.0.0.1:8000/health` и страница `/docs`, где должны быть все четыре пути.
+Проверка маршрутов: `curl -i http://127.0.0.1:8000/health` и страница `/docs`, где видны все подключённые маршруты.
 
 ## Учебные маршруты HTTP
 
@@ -46,3 +50,16 @@ python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 curl -i 'http://127.0.0.1:8000/lab/message?text=student01'
 curl -i -X POST http://127.0.0.1:8000/lab/message -H 'Content-Type: application/json' --data '{"text":"hello"}'
 ```
+
+## API задач
+
+Группа `/tasks` в файле `app/api/tasks.py` создаёт, читает, заменяет, фильтрует и удаляет задачи. Полный контракт описан в [docs/api-tasks.md](docs/api-tasks.md).
+
+```bash
+curl -i -X POST http://127.0.0.1:8000/tasks -H 'Content-Type: application/json' --data '{"title":"Study API","priority":"high"}'
+curl -i 'http://127.0.0.1:8000/tasks?status=new'
+```
+
+Номер задачи назначает сервер, для чтения, замены и удаления его нужно взять из ответа POST: `/tasks/{task_id}`.
+
+Задачи хранятся только в памяти процесса. После перезапуска сервера или сохранения Python-файла при `--reload` список пуст. Не запускайте несколько работников Uvicorn: у каждого было бы своё хранилище.
