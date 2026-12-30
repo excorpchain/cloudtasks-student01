@@ -1,0 +1,8 @@
+# Четвёртый файл после lab, app и deploy.
+services:
+  api:
+    logging:
+      driver: local
+      options:
+        max-size: "10m"
+        max-file: "3"
