@@ -1,6 +1,6 @@
 # Контракт API CloudTasks: вход и задачи
 
-Описание относится к версии 0.4.1. Маршруты: [app/api/auth.py](../app/api/auth.py), [app/api/tasks.py](../app/api/tasks.py), [app/api/admin.py](../app/api/admin.py). Операции с задачами и проверка прав: [app/services/tasks.py](../app/services/tasks.py). Модели запроса и ответа: [app/schemas/auth.py](../app/schemas/auth.py), [app/schemas/task.py](../app/schemas/task.py).
+Описание относится к версии 0.4.2. Маршруты: [app/api/auth.py](../app/api/auth.py), [app/api/tasks.py](../app/api/tasks.py), [app/api/admin.py](../app/api/admin.py). Операции с задачами и проверка прав: [app/services/tasks.py](../app/services/tasks.py). Модели запроса и ответа: [app/schemas/auth.py](../app/schemas/auth.py), [app/schemas/task.py](../app/schemas/task.py).
 
 ## Регистрация и вход
 
