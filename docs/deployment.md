@@ -2,6 +2,8 @@
 
 Выпуск запускается в Codespaces с профилем `APP_ENV=staging` и прежней учебной базой. Отдельной production-площадки нет.
 
+API опубликован на порту 8080, см. [network.md](network.md). Порт 8000 из практики №24 и отчёта `report-p12.md` больше не используется.
+
 ## Версии
 
 | Образ | Image ID | Коммит |
@@ -26,12 +28,12 @@ docker build -t cloudtasks:0.4.2 .
 export CLOUDTASKS_IMAGE=cloudtasks:0.4.2
 docker compose -f compose.lab.yml -f compose.app.yml -f compose.deploy.yml run --rm --no-deps api python -m alembic upgrade head
 docker compose -f compose.lab.yml -f compose.app.yml -f compose.deploy.yml up -d --no-build --pull never --no-deps --force-recreate --wait --wait-timeout 60 api
-python -m scripts.release_check --base-url http://127.0.0.1:8000 --expected-version 0.4.2
+python -m scripts.release_check --base-url http://127.0.0.1:8080 --expected-version 0.4.2
 ```
 
 `--no-build` берёт готовый образ, `--pull never` не обращается к registry, `--no-deps` не трогает базу.
 
-Видимость порта 8000 в панели Ports — Private. Внешний адрес работает, пока запущен Codespace, и требует входа в GitHub.
+Видимость порта 8080 в панели Ports — Private. Внешний адрес работает, пока запущен Codespace, и требует входа в GitHub.
 
 ## Приёмка
 

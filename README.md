@@ -27,14 +27,14 @@ docker compose -f compose.lab.yml -f compose.app.yml run --rm api python -m alem
 docker compose -f compose.lab.yml -f compose.app.yml up -d api
 ```
 
-Сеть, том, секреты и обновление кода описаны в [docs/containerization.md](docs/containerization.md).
+API в контейнере доступен по адресу `http://127.0.0.1:8080`, карта адресов находится в [docs/network.md](docs/network.md). Сеть, том, секреты и обновление кода описаны в [docs/containerization.md](docs/containerization.md).
 
 ## Выпуск
 
 Версию для запуска выбирает переменная `CLOUDTASKS_IMAGE` и третий файл `compose.deploy.yml`. Порядок выпуска, приёмки и отката описан в [docs/deployment.md](docs/deployment.md). Быстрая проверка:
 
 ```bash
-python -m scripts.release_check --base-url http://127.0.0.1:8000 --expected-version 0.4.2
+python -m scripts.release_check --base-url http://127.0.0.1:8080 --expected-version 0.4.2
 ```
 
 ## Структура проекта
@@ -59,7 +59,7 @@ CloudTasks — одно серверное приложение, разделё�
 | `app/db/session.py` | Подключение к PostgreSQL и сессия на каждый запрос |
 | `app/models/` | ORM-модели `User` и `Task` для таблиц `users` и `tasks` |
 | `migrations/`, `alembic.ini` | Миграции Alembic: `001_stage14` создаёт таблицы, `002_auth` добавляет хеш пароля |
-| `scripts/` | Подготовка `.env`, проверка настроек и соединения, сверка схемы, активация демонстрационного профиля, назначение администратора, проверка выпуска |
+| `scripts/` | Подготовка `.env`, проверка настроек и соединения, сверка схемы, активация демонстрационного профиля, назначение администратора, проверка выпуска и сети |
 | `requirements-db.txt` | Пакеты для работы с базой, подключён в `requirements-lock.txt` |
 | `requirements-auth.txt` | Пакеты для паролей и токенов, подключён в `requirements-lock.txt` |
 | `requirements-config.txt` | Пакет для чтения `.env`, подключён в `requirements-lock.txt` |
@@ -74,6 +74,7 @@ CloudTasks — одно серверное приложение, разделё�
 | `docs/configuration.md` | Настройки: источники, приоритет, `.env`, перенос в новую среду |
 | `docs/containerization.md` | Контейнерный запуск: сборка, сеть, том, обновление |
 | `docs/deployment.md` | Выпуск, приёмка и откат |
+| `docs/network.md` | Адреса, порты и проверка сети |
 | `docs/data-model.md` | Модель данных: поля, связь, принятые решения |
 | `docs/api-tasks.md` | Контракт API: вход, права, операции с задачами, поля, коды ответов |
 | `docs/api-review.md` | Разбор контракта API с примером ошибки |
@@ -81,7 +82,7 @@ CloudTasks — одно серверное приложение, разделё�
 | `docs/architecture.md` | Архитектурная записка: компоненты, обязанности, план развития |
 | `docs/architecture.png` | Схема компонентов с отметками «реализовано» и «планируется» |
 
-Проверка маршрутов: `curl -i http://127.0.0.1:8000/health` и страница `/docs`, где видны все подключённые маршруты.
+Проверка маршрутов: `curl -i http://127.0.0.1:8080/health` и страница `/docs`, где видны все подключённые маршруты.
 
 ## Маршруты HTTP-лаборатории
 
@@ -92,8 +93,8 @@ CloudTasks — одно серверное приложение, разделё�
 Примеры запросов:
 
 ```bash
-curl -i 'http://127.0.0.1:8000/lab/message?text=hello'
-curl -i -X POST http://127.0.0.1:8000/lab/message -H 'Content-Type: application/json' --data '{"text":"hello"}'
+curl -i 'http://127.0.0.1:8080/lab/message?text=hello'
+curl -i -X POST http://127.0.0.1:8080/lab/message -H 'Content-Type: application/json' --data '{"text":"hello"}'
 ```
 
 ## Вход и роли
@@ -130,8 +131,8 @@ python -m scripts.promote_admin
 
 ```bash
 read -r -s -p 'Токен: ' TOKEN; echo
-curl -i -X POST http://127.0.0.1:8000/tasks -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' --data '{"title":"Study API","priority":"high","due_date":"2026-12-01"}'
-curl -i -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8000/tasks?status=new'
+curl -i -X POST http://127.0.0.1:8080/tasks -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' --data '{"title":"Study API","priority":"high","due_date":"2026-12-01"}'
+curl -i -H "Authorization: Bearer $TOKEN" 'http://127.0.0.1:8080/tasks?status=new'
 ```
 
 Номер задачи назначает база, для чтения, замены и удаления его нужно взять из ответа POST: `/tasks/{task_id}`. Владельцем становится пользователь, который создал задачу.
