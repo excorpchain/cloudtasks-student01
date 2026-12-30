@@ -6,8 +6,10 @@ __pycache__/
 *.dump
 *.sql
 !db/*.sql
+!scripts/p14-inventory.sql
 venv/
 .pytest_cache/
 *.log
 .env.*
 !.env.example
+/backups/
